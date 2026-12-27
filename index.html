@@ -7,7 +7,7 @@
 <meta name="description" content="大学入学共通テストの国語・理科・地理・情報Ⅰを中心に、落としやすい問題の類題を関西弁の解説で復習するサイト。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><ellipse cx='16' cy='16' rx='14' ry='9' fill='%231c2230'/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header id="head">
@@ -18,7 +18,8 @@
 <main>
 <p id="msg" role="status">問題を読みこんでるで。ちょっと待ってな。</p>
 <div id="home" hidden>
-<div class="today"><h2>今日の1セット</h2><p id="tInfo"></p><div class="row"><button class="hot" id="bToday">今日の分をやる</button><button id="bDue">復習だけやる</button></div></div>
+<div class="today"><h2 id="tH"></h2><p id="tInfo"></p><div class="row"><button class="hot" id="bToday">今日の分をやる</button><button id="bDue">復習だけやる</button></div></div>
+<section><h2>20回の一覧</h2><p class="sub">1日1回で、ちょうど本番の前の日に終わる。国語は毎回、文章1題と資料1題。</p><div id="sets"></div></section>
 <section><h2>間違い直し</h2><p class="sub">模試で落としやすい設問と、同じ力を試す類題や。</p><div id="rev"></div></section>
 <section><h2>解くときの3つの約束</h2><ol class="k"><li>問いの最後に線を引く。答えたら、そこだけ読み返す。</li><li>使った条件や表に✓を付ける。前の小問の答えも「条件」や。残ってたら、まだ答えへん。</li><li>選択肢は全部に○×を付ける。右の点線のボタンがメモや。</li></ol></section>
 <section><h2>単元ごとに特訓</h2><div id="units"></div></section>
@@ -36,6 +37,6 @@
 </div>
 <div id="end" hidden><div id="win" hidden>全問正解や。猫も二度見や！<img src="cat.jpg" width="1200" height="720" alt="窓ぎわで気持ちよさそうに眠る、青い首輪の灰色の猫"></div><h2 id="eH"></h2><p id="eS" style="margin-top:6px;font-weight:700"></p><p id="eT" style="margin:10px 0 18px"></p><div id="eL"></div><p style="margin-top:22px"><button class="go" id="bHome">はじめの画面へ</button></p></div>
 </main>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
