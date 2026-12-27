@@ -113,6 +113,6 @@ $('rev').onclick = e => { const b = e.target.closest('button'); if (b) start(gro
 $('units').onclick = e => { const b = e.target.closest('button'); if (b) start(group(rank(Q.filter(q => q.s === b.dataset.s && q.u === b.dataset.u)).slice(0, 10))); };
 $('bOut').onclick = async () => { const c = $('code'); c.value = JSON.stringify(S); c.select(); try { await navigator.clipboard.writeText(c.value); $('ioMsg').textContent = 'コピーしたで。'; } catch (e) { $('ioMsg').textContent = '上の文字を全部選んでコピーしてな。'; } };
 $('bIn').onclick = () => { try { const o = JSON.parse($('code').value); if (!o.stat || !o.note) throw 0; S = clean(o); save(); home(); $('ioMsg').textContent = '読みこんだで。'; } catch (e) { $('ioMsg').textContent = '記録の文字がおかしいみたいや。全部コピーできてるか確かめてな。'; } };
-fetch('questions.json?v=4').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { Q = d.q; P = d.p; D = d.d; by = Object.fromEntries(Q.map(q => [q.id, q])); $('msg').hidden = true; home(); })
+fetch('questions.json?v=5').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { Q = d.q; P = d.p; D = d.d; by = Object.fromEntries(Q.map(q => [q.id, q])); $('msg').hidden = true; home(); })
 .catch(() => { $('msg').textContent = '問題を読みこまれへんかったわ。電波を確かめて、開き直してみてな。'; });
 }
