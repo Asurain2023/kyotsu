@@ -34,7 +34,7 @@ function home() { run = null; clearInterval(tick);
   $('days').innerHTML = left > 0 ? `本番まで、あと <b>${left}</b> 日` : left > -2 ? '本番の日や。いつもどおりやれば大丈夫。' : '共通テスト、おつかれさん！';
   $('sheet').hidden = left <= 0 || left > 20; $('sheet').innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < 20 - left ? 'on' : ''}"></i>`).join('');
   const d = due().length, all = noted();
-  $('tInfo').textContent = `復習 ${d}問と、新しい問題。国語を多めに、30分くらいで終わる量や。` + (noStore ? '（この画面やと、記録を残されへんねん）' : '');
+  $('tInfo').textContent = `復習 ${d}問と、新しい問題。国語を多めに、目標は11分前後や。解説は時間を気にせず読んでええで。` + (noStore ? '（この画面やと、記録を残されへんねん）' : '');
   $('bDue').disabled = !d; $('bDue').textContent = `復習だけやる（${d}問）`;
   const rv = Q.filter(q => q.r);
   $('rev').innerHTML = uniq(rv.map(q => q.s)).map(s => { const a = rv.filter(q => q.s === s); return `<div class="unit"><span>${esc(s)} <span class="sub">${good(a)}/${a.length}問</span></span>${bar(a)}<button data-r="${esc(s)}" aria-label="${esc(s)}の間違い直しをする">直す</button></div>`; }).join('');
@@ -53,6 +53,9 @@ function today() {
   start(group(a)); }
 function start(l) { if (!l.length) return; run = { l, i: 0, ok: 0, bad: [] }; ask(); }
 
+// 目標時間は、ふつうに解く時間の8割。同じ文章の2問目からは、読む時間の分も引く
+const goal = () => Math.max(20, Math.round((cur.sec - (cur.p && run.l[run.i - 1]?.p === cur.p ? 35 : 0)) * .8 / 5) * 5);
+let lim = 0;
 const NEG = q => /適当でないもの/.test(q.q);
 function ask() {
   if (run.i >= run.l.length) return finish();
@@ -66,7 +69,7 @@ function ask() {
   $('opts').innerHTML = opts.map((t, i) => `<div class="o"><button class="pick" data-i="${i}" aria-pressed="false"><i>${cur.order ? '' : i + 1}</i><span>${rich(cur.fix ? t.slice(2) : t, k)}</span></button>${memo ? `<button class="memo" data-m="${i}" aria-label="選択肢${i + 1}の○×メモ。今は空白">　</button>` : ''}</div>`).join('');
   $('hint').textContent = cur.order ? '順番どおりにタップ。もう一度タップしたら取り消せるで。' : memo ? '右の点線は○×メモ。全部に付けてから選ぼか。' : '';
   $('bSure').disabled = $('bHmm').disabled = true; $('act').hidden = false; $('fb').hidden = true;
-  t0 = Date.now(); clearInterval(tick); const c = () => { const s = Math.floor((Date.now() - t0) / 1000); $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}（めやす ${cur.sec}秒）`; }; c(); tick = setInterval(c, 1000);
+  t0 = Date.now(); lim = goal(); clearInterval(tick); const c = () => { const s = Math.floor((Date.now() - t0) / 1000); $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}（目標 ${lim}秒）`; $('clock').classList.toggle('over', s > lim); }; c(); tick = setInterval(c, 1000);
   show('play'); }
 $('opts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || !$('fb').hidden) return;
   if (b.dataset.m) { const m = { '　': '○', '○': '×', '×': '　' }[b.textContent]; b.textContent = m; b.setAttribute('aria-label', `選択肢${+b.dataset.m + 1}の○×メモ。今は${{ '　': '空白', '○': 'まる', '×': 'ばつ' }[m]}`); return; }
@@ -79,7 +82,7 @@ function answer(sure) {
   t.n++; t.good = ok && sure; if (ok) run.ok++; else { t.miss++; t.last = mine; run.bad.push(cur); }
   if (ok && sure) { if (n && n.due <= day()) { n.s++; if (n.s >= 3) { delete S.note[id]; S.grad[id] = 1; m = '3回続けて正解。ノートから卒業や！'; } else { n.due = day(n.s); m = `続けて正解 ${n.s}/3。次は${n.s === 1 ? '明日' : '2日後'}に出すで。`; } } else if (n) m = '次の復習日に、もう一回確かめよか。'; }
   else { S.note[id] = { s: 0, due: day(ok ? 1 : 0) }; delete S.grad[id]; m = ok ? '明日の復習に入れといた。' : '復習ノートに入れといた。'; }
-  if (s > cur.sec) m += `　かかった時間 ${s}秒。めやすより${s - cur.sec}秒長かったで。`;
+  m += `　かかった時間は${s}秒、目標は${lim}秒。${s > lim ? `あと${s - lim}秒縮めよか。` : '時間も合格や。'}`; run.t = (run.t || 0) + s; run.g = (run.g || 0) + lim;
   run.i++; save();
   document.querySelectorAll('.o').forEach((o, k) => { const p = o.querySelector('.pick'), sp = p.lastChild; p.disabled = true; const mm = o.querySelector('.memo'); if (mm) mm.disabled = true;
     if (cur.order) { const c = cur.o.indexOf(opts[k]), h = pick[c] === k; o.classList.add(h ? 'hit' : 'miss'); sp.insertAdjacentHTML('beforeend', `<small>${h ? '○' : `× 正しくは${c + 1}番`}</small>`); }
@@ -88,7 +91,7 @@ function answer(sure) {
   $('res').textContent = ok ? '正解や！' : '不正解や'; $('cheer').textContent = ok ? (sure ? any(YES) : LUCK) : any(NO); $('ex').textContent = cur.e; $('tip').hidden = !cur.t; $('tipT').textContent = cur.t || ''; $('nt').textContent = m;
   $('bNext').textContent = run.i < run.l.length ? '次へ' : '結果を見る'; $('act').hidden = true; $('fb').hidden = false; $('res').focus({ preventScroll: true }); $('fb').scrollIntoView({ block: 'nearest' }); }
 function finish() { clearInterval(tick); const n = run.l.length, p = run.ok / n;
-  $('win').hidden = p < 1; $('eH').textContent = `${n}問中 ${run.ok}問正解`; $('eT').textContent = p === 1 ? '今日はもう閉じて、ほかの科目に行ってよし。' : p >= .7 ? 'ええ感じや。間違えた分だけ、寝る前にもう一回見とこか。' : 'ここで転んだ分、本番では転ばへん。解説のコツだけ、声に出して読んどこか。';
+  $('win').hidden = p < 1; $('eH').textContent = `${n}問中 ${run.ok}問正解`; const mm = x => `${Math.floor(x / 60)}分${x % 60}秒`; $('eS').textContent = `かかった時間 ${mm(run.t)}（目標 ${mm(run.g)}）`; $('eT').textContent = p === 1 ? '今日はもう閉じて、ほかの科目に行ってよし。' : p >= .7 ? 'ええ感じや。間違えた分だけ、寝る前にもう一回見とこか。' : 'ここで転んだ分、本番では転ばへん。解説のコツだけ、声に出して読んどこか。';
   $('eL').innerHTML = run.bad.map(item).join(''); show('end'); }
 $('bSure').onclick = () => answer(true); $('bHmm').onclick = () => answer(false); $('bNext').onclick = ask; $('bQuit').onclick = $('bHome').onclick = home;
 $('bToday').onclick = today; $('bDue').onclick = () => start(group(due()));

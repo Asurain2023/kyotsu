@@ -38,3 +38,4 @@ textarea{width:100%;min-height:90px;font-size:16px;padding:10px;margin:10px 0;ba
 #win{background:#ffd76a;color:#1c2230;border-radius:16px;overflow:hidden;text-align:center;padding-top:18px;margin-bottom:22px;font-size:24px;font-weight:700}#win img{display:block;width:100%;height:auto;margin-top:14px}
 ol.k{padding-left:1.4em;margin:12px 0 0}ol.k li{margin-top:8px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+#clock.over{color:var(--red);font-weight:700}
