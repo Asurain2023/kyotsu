@@ -34,7 +34,7 @@ function home() { run = null; clearInterval(tick);
   $('days').innerHTML = left > 0 ? `本番まで、あと <b>${left}</b> 日` : left > -2 ? '本番の日や。いつもどおりやれば大丈夫。' : '共通テスト、おつかれさん！';
   $('sheet').hidden = left <= 0 || left > 20; $('sheet').innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < 20 - left ? 'on' : ''}"></i>`).join('');
   const d = due().length, all = noted();
-  $('tInfo').textContent = `復習 ${d}問と、新しい問題。国語を多めに、目標は11分前後や。解説は時間を気にせず読んでええで。` + (noStore ? '（この画面やと、記録を残されへんねん）' : '');
+  $('tInfo').textContent = `復習 ${d}問と、新しい問題。国語と、化学・物理を多めに、目標は13分前後や。解説は時間を気にせず読んでええで。` + (noStore ? '（この画面やと、記録を残されへんねん）' : '');
   $('bDue').disabled = !d; $('bDue').textContent = `復習だけやる（${d}問）`;
   const rv = Q.filter(q => q.r);
   $('rev').innerHTML = uniq(rv.map(q => q.s)).map(s => { const a = rv.filter(q => q.s === s); return `<div class="unit"><span>${esc(s)} <span class="sub">${good(a)}/${a.length}問</span></span>${bar(a)}<button data-r="${esc(s)}" aria-label="${esc(s)}の間違い直しをする">直す</button></div>`; }).join('');
@@ -43,13 +43,14 @@ function home() { run = null; clearInterval(tick);
   show('home'); }
 
 // まだ解いてへん問題、間違えた問題を先に出す
-const rank = a => mix(a).map(q => [S.stat[q.id] ? (S.stat[q.id].good ? 2 : 1) : (q.r ? -.5 : 0), q]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const rank = a => mix(a).map(q => [S.stat[q.id] ? (S.stat[q.id].good ? 2 : 1) : (q.w ? -1 : q.r ? -.5 : 0), q]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const group = a => { const seen = [], r = []; for (const q of a) { if (!q.p) r.push(q); else if (!seen.includes(q.p)) { seen.push(q.p); r.push(...a.filter(x => x.p === q.p)); } } return r; };
+const MIX = [['国語', 1], ['化学・物理', 3], ['地理', 2], ['情報', 1], ['数学', 1], ['英語', 1]];
 function today() {
   const a = due().slice(0, 8), has = q => a.includes(q), free = Q.filter(q => !has(q) && !S.note[q.id]), add = (l, n) => a.push(...l.filter(q => !has(q)).slice(0, n));
   const pg = uniq(free.filter(q => q.p).map(q => q.p)).map(k => { const l = free.filter(q => q.p === k); return [l.filter(q => !S.stat[q.id]).length + Math.random(), l]; }).sort((x, y) => y[0] - x[0])[0];
   if (pg) add(pg[1], 4);
-  add(rank(free.filter(q => q.s === '国語' && !q.p)), 2); add(rank(free.filter(q => q.s === '地理')), 4); add(rank(free.filter(q => q.s === '情報')), 3); add(rank(free.filter(q => !['国語', '地理', '情報'].includes(q.s))), 1);
+  for (const [s, n] of MIX) add(rank(free.filter(q => q.s === s && !(s === '国語' && q.p))), n);
   start(group(a)); }
 function start(l) { if (!l.length) return; run = { l, i: 0, ok: 0, bad: [] }; ask(); }
 
@@ -104,6 +105,6 @@ $('rev').onclick = e => { const b = e.target.closest('button'); if (b) start(gro
 $('units').onclick = e => { const b = e.target.closest('button'); if (b) start(group(rank(Q.filter(q => q.s === b.dataset.s && q.u === b.dataset.u)).slice(0, 10))); };
 $('bOut').onclick = async () => { const c = $('code'); c.value = JSON.stringify(S); c.select(); try { await navigator.clipboard.writeText(c.value); $('ioMsg').textContent = 'コピーしたで。'; } catch (e) { $('ioMsg').textContent = '上の文字を全部選んでコピーしてな。'; } };
 $('bIn').onclick = () => { try { const o = JSON.parse($('code').value); if (!o.stat || !o.note) throw 0; S = clean(o); save(); home(); $('ioMsg').textContent = '読みこんだで。'; } catch (e) { $('ioMsg').textContent = '記録の文字がおかしいみたいや。全部コピーできてるか確かめてな。'; } };
-fetch('questions.json?v=1').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { Q = d.q; P = d.p; $('msg').hidden = true; home(); })
+fetch('questions.json?v=2').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { Q = d.q; P = d.p; $('msg').hidden = true; home(); })
 .catch(() => { $('msg').textContent = '問題を読みこまれへんかったわ。電波を確かめて、開き直してみてな。'; });
 }
