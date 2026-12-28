@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>共通テスト 弱点リベンジ</title>
-<meta name="description" content="大学入学共通テストの国語・理科・地理・情報Ⅰを中心に、落としやすい問題の類題を関西弁の解説で復習するサイト。">
+<meta name="description" content="大学入学共通テストの全教科で、引っかかりやすい所をついた知識問題と、国語の文章・資料問題を、関西弁の解説つきで解くサイト。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><ellipse cx='16' cy='16' rx='14' ry='9' fill='%231c2230'/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header id="head">
@@ -18,25 +18,35 @@
 <main>
 <p id="msg" role="status">問題を読みこんでるで。ちょっと待ってな。</p>
 <div id="home" hidden>
+<p id="inapp" class="tip" hidden><b>注意</b>この画面はアプリの中のブラウザや。閉じると記録が消えることがあるから、SafariかChromeで開いてな。</p>
 <div class="today"><h2 id="tH"></h2><p id="tInfo"></p><div class="row"><button class="hot" id="bToday">今日の分をやる</button><button id="bDue">復習だけやる</button></div></div>
-<section><h2>20回の一覧</h2><p class="sub">1日1回で、ちょうど本番の前の日に終わる。国語は毎回、文章1題と資料1題。</p><div id="sets"></div></section>
+<section id="sync" hidden><h2>記録の保存</h2>
+<form id="syForm"><p class="sub">IDと合言葉を決めたら、記録がサイト側に残る。別の日でも別の端末でも、続きからできるで。IDはニックネームで。本名や、ほかで使ってるパスワードは入れんといてな。</p>
+<label>ID（3文字以上）<input id="syId" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40"></label>
+<label>合言葉（6文字以上）<input id="syPw" name="password" type="password" autocomplete="current-password" maxlength="80"></label>
+<div class="row"><button class="go" id="syOld">続きから使う</button><button id="syNew">はじめて使う</button></div></form>
+<div id="syOn" hidden><p><b id="syWho"></b></p><div class="row"><button id="syNow">今すぐ保存</button><button id="syOut">ログアウト</button></div></div>
+<p class="sub" id="syMsg" role="status"></p></section>
+<section><h2>19回の一覧</h2><p class="sub">1日1回、約40分。本番の前の日にちょうど終わる。毎回、国語の文章か資料を1題と、全教科の知識問題を約20問。</p><div id="sets"></div></section>
+<section><h2>わな別に特訓</h2><p class="sub">新しい問題の間違いの選択肢には、「わな」が仕込んである。苦手が多いわなから10問ずつ。</p><div id="traps"></div></section>
 <section><h2>間違い直し</h2><p class="sub">模試で落としやすい設問と、同じ力を試す類題や。</p><div id="rev"></div></section>
 <section><h2>解くときの3つの約束</h2><ol class="k"><li>問いの最後に線を引く。答えたら、そこだけ読み返す。</li><li>使った条件や表に✓を付ける。前の小問の答えも「条件」や。残ってたら、まだ答えへん。</li><li>選択肢は全部に○×を付ける。右の点線のボタンがメモや。</li></ol></section>
 <section><h2>単元ごとに特訓</h2><div id="units"></div></section>
 <section><h2>復習ノート</h2><p class="sub">間違えた問題と「迷った」問題がたまる。次は翌日、その次は2日後。3回続けて自信をもって正解したら卒業や。</p><div id="note"></div></section>
-<section><details class="n"><summary>記録を別の端末に移す</summary><p>記録は、この端末のブラウザだけに残る。文字をコピーして、別の端末の同じ欄に貼りつけたら引きつげるで。</p><textarea id="code" aria-label="記録の文字"></textarea><div class="row"><button id="bOut">書き出す</button><button id="bIn">読みこむ</button></div><p id="ioMsg" role="status"></p></details>
+<section><details class="n"><summary>記録を文字で書き出す（予備）</summary><p>文字をコピーして、別の端末の同じ欄に貼りつけたら引きつげるで。</p><textarea id="code" aria-label="記録の文字"></textarea><div class="row"><button id="bOut">書き出す</button><button id="bIn">読みこむ</button></div><p id="ioMsg" role="status"></p></details>
 <p class="sub" style="margin-top:22px">問題はすべてオリジナル。大学入試センターや予備校とは関係ありません。教科書や学校の先生の説明とちがう所があれば、そちらを優先してください。</p></section>
 </div>
 <div id="play" hidden>
 <div class="top" id="top"><b id="clock"></b><span class="sub" id="pos"></span><button id="bQuit">やめる</button><div id="gauge" aria-hidden="true"><i></i></div></div>
 <p id="chips"></p>
 <details id="psg" open hidden><summary id="pT"></summary><p id="pX"></p></details>
-<div id="q"></div><div id="fig"></div><div id="opts"></div>
+<div id="q"></div><div id="fig"></div><div id="aud" hidden><button id="bPlay"></button><div id="scr"></div></div><div id="opts"></div>
 <div id="act"><p class="sub" id="hint" style="margin-bottom:8px"></p><div class="row"><button class="go" id="bSure" disabled>自信ありで答える</button><button id="bHmm" disabled>迷ったけど答える</button></div></div>
-<div id="fb" hidden><h2 id="res" tabindex="-1"></h2><p id="cheer"></p><p id="ex"></p><p class="tip" id="tip"><b>コツ</b><span id="tipT"></span></p><p class="sub" id="nt"></p><div class="row"><button class="go" id="bNext">次へ</button></div></div>
+<div id="fb" hidden><h2 id="res" tabindex="-1"></h2><p id="cheer"></p><p id="trap" hidden></p><p id="ex"></p><p class="tip" id="tip"><b>コツ</b><span id="tipT"></span></p><p class="sub" id="nt"></p><div class="row"><button class="go" id="bNext">次へ</button></div></div>
 </div>
 <div id="end" hidden><div id="win" hidden>全問正解や。猫も二度見や！<img src="cat.jpg" width="1200" height="720" alt="窓ぎわで気持ちよさそうに眠る、青い首輪の灰色の猫"></div><h2 id="eH"></h2><p id="eS" style="margin-top:6px;font-weight:700"></p><p id="eT" style="margin:10px 0 18px"></p><div id="eL"></div><p style="margin-top:22px"><button class="go" id="bHome">はじめの画面へ</button></p></div>
 </main>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=1"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

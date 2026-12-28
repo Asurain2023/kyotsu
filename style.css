@@ -49,3 +49,8 @@ ol.k{padding-left:1.4em;margin:12px 0 0}ol.k li{margin-top:8px}
 #sets .now{border:2.5px solid var(--red)}
 @media(max-width:520px){#sets{grid-template-columns:repeat(5,1fr)}}
 #pX .cap{margin:12px 0 4px}#pX table{margin:0}
+#aud{margin-bottom:16px;display:grid;gap:10px;justify-items:start}.scr{background:var(--soft);border-radius:10px;padding:12px 14px}
+#trap{font-size:15px}#trap b{color:var(--red);border:1.5px solid var(--red);border-radius:999px;padding:1px 10px;margin-right:8px}
+#syForm,#syOn{display:grid;gap:12px;margin:10px 0}#syForm label{display:grid;gap:4px;font-weight:700;font-size:15px}
+input{font:inherit;font-size:16px;min-height:48px;width:100%;max-width:420px;padding:8px 12px;border:1.5px solid var(--sub);border-radius:10px;background:var(--card);color:var(--ink)}#inapp{margin-bottom:18px}a{color:var(--red)}#syForm[inert]{opacity:.5}
+em{font-style:normal}
