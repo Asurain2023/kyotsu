@@ -1,4 +1,5 @@
 /**
+ * @OnlyCurrentDoc
  * 共通テスト 弱点リベンジ：解答の記録の保存先
  * 受け取るのは「IDと合言葉から作った64文字の鍵」と「解答の記録」だけ。ID・合言葉・氏名は受け取らない。
  */
@@ -14,11 +15,11 @@ function doPost(e) {
 function doGet() { return ContentService.createTextOutput('ok'); }
 
 function sheet_() {
-  const p = PropertiesService.getScriptProperties(); let id = p.getProperty('SHEET');
-  if (!id) { const s = SpreadsheetApp.create('共通テスト弱点リベンジ_解答の記録'); id = s.getId(); p.setProperty('SHEET', id); s.getSheets()[0].getRange(1, 1, 1, 4).setValues([['鍵', '版', '更新', '記録']]); }
-  return SpreadsheetApp.openById(id).getSheets()[0];
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  if (!sh.getLastRow()) sh.getRange(1, 1, 1, 4).setValues([['鍵', '版', '更新', '記録']]);
+  return sh;
 }
-/** はじめに1回だけ手で実行する。表を作り、許可の画面を出すため */
+/** はじめに1回だけ手で実行する。許可の画面を出すため */
 function setup() { sheet_(); }
 
 function handle_(q) {
