@@ -31,7 +31,7 @@ const Sync = (() => { const K = 'kyotsu-sync'; let me = null, st = '', timer = 0
   // 問題ごとに、あとから解いたほうの記録を残す
   const merge = o => { o = clean(o); const m = blank(), A = S;
     for (const id of uniq([...Object.keys(A.stat), ...Object.keys(o.stat)])) { const a = A.stat[id], b = o.stat[id], w = !b || (a && ((a.at || 0) - (b.at || 0) || (a.n || 0) - (b.n || 0)) >= 0) ? A : o; m.stat[id] = w.stat[id]; if (w.note[id]) m.note[id] = w.note[id]; if (w.grad[id]) m.grad[id] = w.grad[id]; }
-    m.done = { ...o.done, ...A.done }; m.part = A.part.n === undefined ? (o.part.n !== undefined && !m.done[o.part.n] ? o.part : {}) : A.part.n === o.part.n ? { ...o.part, ...A.part } : A.part; if (Object.keys(m.part).length < 2) m.part = {};
+    m.done = { ...o.done, ...A.done }; m.part = A.part.n === undefined ? o.part : A.part.n === o.part.n ? { ...o.part, ...A.part } : A.part;
     S = m; };
   const same = (a, b) => JSON.stringify(sort(a)) === JSON.stringify(sort(b)), sort = x => x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, sort(x[k])])) : x;
   async function go() { if (!me || !URL_) return; if (busy) { again = true; return; } busy = true; clearTimeout(timer); text('保存先とそろえてるで…');
@@ -73,7 +73,7 @@ const bar = a => `<div class="bar"><i style="width:${good(a) / a.length * 100}%"
 function item(q) { const n = S.note[q.id], t = S.stat[q.id] || {};
   return `<details class="n"><summary>${esc(q.s)}　${rich(q.q.split('\n')[0], 0)}</summary>${q.p ? `<p class="sub">（${esc(P[q.p].t)}つきの問題）</p>` : ''}<p class="a">正解：${rich(right(q), isK(q))}</p>${t.last ? `<p>前に選んだ答え：${rich(t.last, isK(q))}</p>` : ''}<p>${esc(q.e)}</p>${q.t ? `<p class="tip"><b>コツ</b>${esc(q.t)}</p>` : ''}${n ? `<p class="sub">続けて正解 ${Number(n.s) || 0}/3、次の復習 ${n.due <= day() ? '今日' : esc(n.due.slice(5).replace('-', '/'))}</p>` : ''}</details>`; }
 
-function home() { run = null; clearInterval(tick); hush();
+function home() { run = null; clearInterval(tick); hush(); tidy();
   const n = new Date(), left = Math.round((new Date(...EXAM) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
   $('days').innerHTML = left > 0 ? `本番まで、あと <b>${left}</b> 日` : left > -2 ? '本番の日や。いつもどおりやれば大丈夫。' : '共通テスト、おつかれさん！';
   $('sheet').hidden = left <= 0 || left > 20; $('sheet').innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < 20 - left ? 'on' : ''}"></i>`).join('');
@@ -99,9 +99,12 @@ const rank = a => mix(a).map(q => [S.stat[q.id] ? (S.stat[q.id].good ? 2 : 1) : 
 const group = a => { const seen = [], r = []; for (const q of a) { if (!q.p) r.push(q); else if (!seen.includes(q.p)) { seen.push(q.p); r.push(...a.filter(x => x.p === q.p)); } } return r; };
 // 1日1回、19回で本番。n は 0 から数えた回
 const next = () => { const i = D.findIndex((_, n) => !S.done[n]); return i < 0 ? D.length : i; };
-const rest = n => D[n].filter(id => S.part.n !== n || !S.part[id]).map(id => by[id]);
+// 初めての回は「この版で解いた記録(at)がまだない問題」、終わった回の解き直しは「今回まだの問題(part)」を出す
+const rest = n => D[n].filter(id => S.done[n] ? S.part.n !== n || !S.part[id] : !S.stat[id]?.at).map(id => by[id]);
+const tidy = () => D.forEach((_, n) => { if (!S.done[n] && !rest(n).length) S.done[n] = day(); });
 // 復習は、全体が40分をこえない分だけ先に入れる。残りは「復習だけやる」から
-const review = n => { const r = []; for (const q of due().filter(q => !D[n].includes(q.id))) { if (need([...r, q, ...rest(n)]) > 40) break; r.push(q); } return r; };
+const review = n => { const r = []; for (const q of due().filter(q => !D[n].includes(q.id) && !today0(q.id))) { if (need([...r, q, ...rest(n)]) > 40) break; r.push(q); } return r; };
+const today0 = id => (S.stat[id]?.at || 0) >= new Date().setHours(0, 0, 0, 0); // 今日もう解いた問題は、つづきの頭に出さない
 const need = l => { const p = run; run = { l, i: 0 }; let t = 0; l.forEach((q, i) => { run.i = i; cur = q; t += goal() / .8 + 40; }); run = p; return Math.round(t / 60); };
 function setRun(n) { if (S.part.n !== n) S.part = { n }; start([...review(n), ...rest(n)], n); }
 function today() { setRun(Math.min(next(), D.length - 1)); }
@@ -161,7 +164,7 @@ function answer(sure) {
   if (ok && sure) { if (n && n.due <= day()) { n.s++; if (n.s >= 3) { delete S.note[id]; S.grad[id] = 1; m = '3回続けて正解。ノートから卒業や！'; } else { n.due = day(n.s); m = `続けて正解 ${n.s}/3。次は${n.s === 1 ? '明日' : '2日後'}に出すで。`; } } else if (n) m = '次の復習日に、もう一回確かめよか。'; }
   else { S.note[id] = { s: 0, due: day(ok ? 1 : 0) }; delete S.grad[id]; m = ok ? '明日の復習に入れといた。' : '復習ノートに入れといた。'; }
   m += `　かかった時間は${s}秒、目標は${lim}秒。${s > lim ? `あと${s - lim}秒縮めよか。` : '時間も合格や。'}`; run.t = (run.t || 0) + s; run.g = (run.g || 0) + lim;
-  if (run.set >= 0 && D[run.set].includes(id)) { S.part[id] = 1; if (!rest(run.set).length) { S.done[run.set] = day(); S.part = {}; } }
+  if (run.set >= 0 && D[run.set].includes(id)) { if (S.part.n !== run.set) S.part = { n: run.set }; S.part[id] = 1; if (!rest(run.set).length) { S.done[run.set] = day(); S.part = {}; } }
   run.i++; save();
   document.querySelectorAll('.o').forEach((o, k) => { const p = o.querySelector('.pick'), sp = p.lastChild; p.disabled = true; const mm = o.querySelector('.memo'); if (mm) mm.disabled = true;
     if (cur.order) { const c = cur.o.indexOf(opts[k]), h = pick[c] === k; o.classList.add(h ? 'hit' : 'miss'); sp.insertAdjacentHTML('beforeend', `<small>${h ? '○' : `× 正しくは${c + 1}番`}</small>`); }
