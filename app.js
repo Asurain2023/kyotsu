@@ -55,6 +55,11 @@ const Sync = (() => { const K = 'kyotsu-sync'; let me = null, st = '', timer = 0
       addEventListener('online', go); document.addEventListener('visibilitychange', () => { if (document.hidden ? timer : true) go(); }); go(); } };
   return api; })();
 // LINEなどのアプリの中の画面は、閉じると記録が消えることがある
+// 開きっぱなしの画面に古い版が残らんように、新しい版が出ていたら読みこみ直す（問題を解いている間と入力中はしない）
+const VERS = (document.querySelector('script[src*="app.js"]')?.src.match(/v=(\d+)/) || [])[1];
+$('ver').textContent = `版 ${VERS}`;
+const fresh = async () => { try { const h = await (await fetch('./?n=' + Date.now(), { cache: 'no-store' })).text(), v = (h.match(/app\.js\?v=(\d+)/) || [])[1]; if (!v || +v <= +VERS || run || $('syId').value || $('syPw').value || sessionStorage.getItem('kyotsu-up') === v) return; sessionStorage.setItem('kyotsu-up', v); location.replace('./?v=' + v); } catch (e) {} };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); addEventListener('pageshow', e => { if (e.persisted) fresh(); }); setTimeout(fresh, 3000);
 const inApp = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|\bGSA\//i.test(navigator.userAgent);
 $('inapp').hidden = !inApp; if (/\bLine\//i.test(navigator.userAgent)) $('inapp').innerHTML += ' <a href="./?openExternalBrowser=1">ふつうのブラウザで開く</a>';
 navigator.storage?.persist?.().catch(() => {});
@@ -80,7 +85,7 @@ function home() { run = null; clearInterval(tick); hush(); tidy();
   const d = due().length, all = noted();
   const k = next(), all20 = k >= D.length, t = all20 ? D.length - 1 : k, l = all20 ? [] : rest(t), rv0 = all20 ? [] : review(t), on = Math.min(D.length, Math.max(1, D.length + 1 - left)), late = on - 1 - k, half = !all20 && l.length < D[t].length;
   $('tH').textContent = all20 ? `${D.length}回、ぜんぶ終わった！` : `第${t + 1}回${half ? '（つづきから）' : ''}`;
-  $('tInfo').textContent = (all20 ? '残りの日は、復習と「間違い直し」で仕上げよか。' : `${uniq(l.map(q => q.s)).map(s => `${s}${l.filter(q => q.s === s).length}問`).join('、')}${rv0.length ? `、復習${rv0.length}問` : ''}。解説を読む時間も入れて、約${need([...rv0, ...l])}分や。`)
+  $('tInfo').textContent = (all20 ? '残りの日は、復習と「間違い直し」で仕上げよか。' : `${uniq(l.map(q => q.s)).map(s => `${s}${l.filter(q => q.s === s).length}問`).join('、')}${rv0.length ? `、復習${rv0.length}問` : ''}。解説を読む時間も入れて、約${need([...l, ...rv0])}分や。`)
     + (all20 || left <= 0 ? '' : S.done[k - 1] === day() && late < 0 ? '今日の分は終わってるで。先に進んでもええし、休んでもええ。' : late > 0 ? `予定より${late}回おくれてる。1日2回の日をつくったら追いつくで。` : '途中でやめても、続きから始められるで。') + (noStore ? '（この画面やと、記録を残されへんねん）' : '');
   $('bToday').hidden = all20; $('bToday').textContent = half ? '続きをやる' : 'この回をやる';
   $('sets').innerHTML = D.map((_, i) => `<button data-n="${i}" class="${S.done[i] ? 'ok' : i === t && !all20 ? 'now' : ''}" aria-label="第${i + 1}回${S.done[i] ? '。終わった' : ''}">${i + 1}</button>`).join('');
@@ -106,7 +111,11 @@ const tidy = () => D.forEach((_, n) => { if (!S.done[n] && !rest(n).length) S.do
 const review = n => { const r = []; for (const q of due().filter(q => !D[n].includes(q.id) && !today0(q.id))) { if (need([...r, q, ...rest(n)]) > 40) break; r.push(q); } return r; };
 const today0 = id => (S.stat[id]?.at || 0) >= new Date().setHours(0, 0, 0, 0); // 今日もう解いた問題は、つづきの頭に出さない
 const need = l => { const p = run; run = { l, i: 0 }; let t = 0; l.forEach((q, i) => { run.i = i; cur = q; t += goal() / .8 + 40; }); run = p; return Math.round(t / 60); };
-function setRun(n) { if (S.part.n !== n) S.part = { n }; start([...review(n), ...rest(n)], n); }
+// 新しい問題が先、復習はそのあと。前回、答えずにやめた問題は後ろに回して、同じ問題から始まらんようにする
+const SEEN = 'kyotsu-seen';
+const seen = v => { try { if (v === undefined) return localStorage.getItem(SEEN); v ? localStorage.setItem(SEEN, v) : localStorage.removeItem(SEEN); } catch (e) {} };
+const back = (l, id) => { const q = by[id]; if (!q) return l; const same = x => x.id === id || (q.p && x.p === q.p); return [...l.filter(x => !same(x)), ...l.filter(same)]; };
+function setRun(n) { if (S.part.n !== n) S.part = { n }; const id = seen(); start([...back(rest(n), id), ...back(review(n), id)], n); }
 function today() { setRun(Math.min(next(), D.length - 1)); }
 function start(l, set = -1) { if (!l.length) return; run = { l, i: 0, ok: 0, bad: [], set }; ask(); }
 
@@ -137,7 +146,7 @@ $('bPlay').onclick = () => { const id = cur.id, after = !$('fb').hidden; $('bPla
   speak(cur.au, () => { if (cur.id !== id) return; $('bPlay').textContent = after || !$('fb').hidden ? 'もう一回聞く' : '放送は終わり。1回だけやで'; $('bPlay').disabled = $('fb').hidden; if (!heard) begin(); },
     () => { if (cur.id !== id) return; $('bPlay').hidden = true; $('scr').innerHTML = '<p class="cap">この画面では音が出されへんから、文字で出すで。1回だけ読んで答えてな。</p>' + script(); if (!heard) begin(); }); };
 const NEG = q => /適当でないもの/.test(q.q);
-function ask() {
+function ask() { if (run.i < run.l.length && run.set >= 0) seen(run.l[run.i].id);
   if (run.i >= run.l.length) return finish();
   cur = run.l[run.i]; pick = []; const k = isK(cur);
   opts = cur.fix ? [...cur.o].sort() : mix(cur.o); if (cur.order) while (opts.join() === cur.o.join()) opts = mix(cur.o);
@@ -165,7 +174,7 @@ function answer(sure) {
   else { S.note[id] = { s: 0, due: day(ok ? 1 : 0) }; delete S.grad[id]; m = ok ? '明日の復習に入れといた。' : '復習ノートに入れといた。'; }
   m += `　かかった時間は${s}秒、目標は${lim}秒。${s > lim ? `あと${s - lim}秒縮めよか。` : '時間も合格や。'}`; run.t = (run.t || 0) + s; run.g = (run.g || 0) + lim;
   if (run.set >= 0 && D[run.set].includes(id)) { if (S.part.n !== run.set) S.part = { n: run.set }; S.part[id] = 1; if (!rest(run.set).length) { S.done[run.set] = day(); S.part = {}; } }
-  run.i++; save();
+  run.i++; if (seen() === id) seen(''); save();
   document.querySelectorAll('.o').forEach((o, k) => { const p = o.querySelector('.pick'), sp = p.lastChild; p.disabled = true; const mm = o.querySelector('.memo'); if (mm) mm.disabled = true;
     if (cur.order) { const c = cur.o.indexOf(opts[k]), h = pick[c] === k; o.classList.add(h ? 'hit' : 'miss'); sp.insertAdjacentHTML('beforeend', `<small>${h ? '○' : `× 正しくは${c + 1}番`}</small>`); }
     else if (opts[k] === cur.o[0]) { o.classList.add('hit'); sp.insertAdjacentHTML('beforeend', '<small>○ 正解</small>'); } else if (pick[0] === k) { o.classList.add('miss'); sp.insertAdjacentHTML('beforeend', '<small>× 選んだ答え</small>'); } });
