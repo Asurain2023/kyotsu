@@ -11,7 +11,7 @@ const LUCK = '合うてるけど「迷った」やな。まぐれは貯金でけ
 // stat: 解いた記録 / note: 復習ノート（s=続けて正解した回数, due=次に出す日）/ grad: 卒業
 // done: 終えた回 / part: 今の回で解いた問題
 // plan: 日割りの版。日割りを組みかえたら VER を上げる（解いた記録は残し、回の進みぐあいだけ始めからにする）
-const VER = 2;
+const VER = 3;
 // 似せて作った誤答の「わな」。q.z の番号と対応する
 const TRAP = ['', '似た言葉の取りちがえ', '条件の見落とし', '前の答えの使い忘れ', '向き・符号・順番の逆', '経験や印象で選ぶ', 'うろ覚え'];
 const blank = () => ({ stat: {}, note: {}, grad: {}, done: {}, part: {}, plan: { v: VER } });
@@ -67,6 +67,7 @@ const show = v => { for (const k of ['home', 'play', 'end']) $(k).hidden = k !==
 // 文字の飾り。**太字**は下線、漢字問題の【 】は傍線にする
 const rich = (s, kanji) => { s = esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>'); return kanji ? s.replace(/【(.+?)】/g, '<u>$1</u>') : s; };
 const paras = (s, k) => s.split('\n').filter(Boolean).map(x => `<p>${rich(x, k)}</p>`).join('');
+const NEN = '年末の弱点つぶし';
 const isK = q => q.u === '漢字';
 const right = q => q.order ? q.o.join('→') : q.o[0];
 const noted = () => Q.filter(q => S.note[q.id]);
@@ -92,6 +93,7 @@ function home() { run = null; clearInterval(tick); hush(); tidy();
   $('bDue').disabled = !d; $('bDue').textContent = `復習だけやる（${d}問）`;
   const zs = Q.filter(q => q.z);
   $('traps').innerHTML = TRAP.slice(1).map((t, i) => { const a = zs.filter(q => q.z === i + 1), did = a.filter(q => S.stat[q.id]?.n), bad = did.filter(q => !S.stat[q.id].good).length; return `<div class="unit"><span>${t} <span class="sub">${did.length ? `解いた${did.length}問のうち、今も苦手${bad}問` : `${a.length}問、まだ手つかず`}</span></span>${bar(a)}<button data-z="${i + 1}" aria-label="わな「${t}」の問題を解く">解く</button></div>`; }).join('');
+  const nw = Q.filter(q => q.u === NEN); $('nenS').textContent = `${good(nw)}/${nw.length}問`;
   const rv = Q.filter(q => q.r);
   $('rev').innerHTML = uniq(rv.map(q => q.s)).map(s => { const a = rv.filter(q => q.s === s); return `<div class="unit"><span>${esc(s)} <span class="sub">${good(a)}/${a.length}問</span></span>${bar(a)}<button data-r="${esc(s)}" aria-label="${esc(s)}の間違い直しをする">直す</button></div>`; }).join('');
   const opened = [...document.querySelectorAll('#units details[open]')].map(x => x.dataset.s);
@@ -102,7 +104,7 @@ function home() { run = null; clearInterval(tick); hush(); tidy();
 // まだ解いてへん問題、間違えた問題を先に出す
 const rank = a => mix(a).map(q => [S.stat[q.id] ? (S.stat[q.id].good ? 2 : 1) : (q.w ? -1 : q.r ? -.5 : 0), q]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const group = a => { const seen = [], r = []; for (const q of a) { if (!q.p) r.push(q); else if (!seen.includes(q.p)) { seen.push(q.p); r.push(...a.filter(x => x.p === q.p)); } } return r; };
-// 1日1回、19回で本番。n は 0 から数えた回
+// 1日1回、16回で本番。n は 0 から数えた回
 const next = () => { const i = D.findIndex((_, n) => !S.done[n]); return i < 0 ? D.length : i; };
 // 初めての回は「この版で解いた記録(at)がまだない問題」、終わった回の解き直しは「今回まだの問題(part)」を出す
 const rest = n => D[n].filter(id => S.done[n] ? S.part.n !== n || !S.part[id] : !S.stat[id]?.at).map(id => by[id]);
@@ -189,10 +191,11 @@ function finish() { clearInterval(tick); hush(); Sync.now(); const n = run.l.len
 $('traps').onclick = e => { const b = e.target.closest('button'); if (b) start(rank(Q.filter(q => q.z === +b.dataset.z)).slice(0, 10)); };
 $('bSure').onclick = () => answer(true); $('bHmm').onclick = () => answer(false); $('bNext').onclick = ask; $('bQuit').onclick = $('bHome').onclick = home;
 $('bToday').onclick = today; $('sets').onclick = e => { const b = e.target.closest('button'); if (b) setRun(+b.dataset.n); }; $('bDue').onclick = () => start(group(due()));
+$('bNen').onclick = () => start(group(rank(Q.filter(q => q.u === NEN)).slice(0, 10)));
 $('rev').onclick = e => { const b = e.target.closest('button'); if (b) start(group(rank(Q.filter(q => q.r && q.s === b.dataset.r)).slice(0, 10))); };
 $('units').onclick = e => { const b = e.target.closest('button'); if (b) start(group(rank(Q.filter(q => q.s === b.dataset.s && q.u === b.dataset.u)).slice(0, 10))); };
 $('bOut').onclick = async () => { const c = $('code'); c.value = JSON.stringify(S); c.select(); try { await navigator.clipboard.writeText(c.value); $('ioMsg').textContent = 'コピーしたで。'; } catch (e) { $('ioMsg').textContent = '上の文字を全部選んでコピーしてな。'; } };
 $('bIn').onclick = () => { try { const o = JSON.parse($('code').value); if (!o.stat || !o.note) throw 0; S = clean(o); save(); home(); $('ioMsg').textContent = '読みこんだで。'; } catch (e) { $('ioMsg').textContent = '記録の文字がおかしいみたいや。全部コピーできてるか確かめてな。'; } };
-fetch('questions.json?v=6').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { Q = d.q; P = d.p; D = d.d; by = Object.fromEntries(Q.map(q => [q.id, q])); $('msg').hidden = true; home(); Sync.init(); })
+fetch('questions.json?v=7').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { Q = d.q; P = d.p; D = d.d; by = Object.fromEntries(Q.map(q => [q.id, q])); $('msg').hidden = true; home(); Sync.init(); })
 .catch(() => { $('msg').textContent = '問題を読みこまれへんかったわ。電波を確かめて、開き直してみてな。'; });
 }
